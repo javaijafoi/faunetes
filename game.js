@@ -151,7 +151,7 @@ async function fight(A,B,{vis,title}){
  const show=vis&&mine&&!FAST;
  const tagOf=s=>s.boss?'Mestre':s.wild?'Selvagem':'';
  const refresh=()=>{if(!show)return;BU.refresh(mine.team[mine.i],foe.team[foe.i],'',tagOf(foe))};
- if(show){BU.open(title);refresh();await sleep(700)}
+ if(show){BU.open(title);refresh();await sleep(700);await tip('batalha')}
  const msg=t=>{log(t);if(show)BU.msg(t)};
  let cur=A,oth=B,fled=false,captured=null;
  const idOf=s=>s===mine?'fL':'fR';
@@ -162,6 +162,7 @@ async function fight(A,B,{vis,title}){
    const alts=me.team.map((m,k)=>({m,k})).filter(x=>x.m.hp>0&&x.k!==me.i);
    const full=me.p.team.length>=4;
    BU.msg('Sua vez. O que fará?');
+   if(ot.wild&&me.laces>0&&ot.team[ot.i].hp<maxHp(ot.team[ot.i])*.7)await tip('laco');
    act=await BU.ask([{t:'Atacar',v:{k:'atk'}},{t:'Golpe forte<small>falha com 1 ou 2</small>',v:{k:'big'}},
     ...(ot.wild?[{t:`Laço · ${me.laces}`+(full?'<small>equipe cheia</small>':''),v:{k:'lace'},dis:me.laces<1||full},{t:'Fugir',v:{k:'flee'}}]:[]),
     ...(alts.length?[{t:'Trocar',v:{k:'swapmenu'}}]:[])]);
@@ -224,6 +225,7 @@ async function gym(p){
 }
 async function duel(p,q){
  log(`${p.name} e ${q.name} se cruzam no caminho: duelo.`);
+ if(p.human||q.human)await tip('duelo');
  const A=sideOf(p,true),B=sideOf(q,true);
  const r=await fight(A,B,{vis:p.human||q.human,title:'Duelo — '+(p.human?q.name:p.name)});
  const w=r.result==='A'?p:r.result==='B'?q:null,l=w===p?q:p;
@@ -252,6 +254,7 @@ async function evento(p){
 async function moveBy(p,n){for(let k=0;k<n;k++){p.pos=(p.pos+1)%N;placeTokens();sfx.step();await sleep(p.human?170:90)}if(n===2&&TILES[p.pos]!=='x')await landing(p)}
 async function landing(p){
  const t=TILES[p.pos];
+ if(p.human)await tip({mato:'mato',cura:'cura',ini:'cura',loja:'loja',evento:'evento',gym:'mestre'}[t]);
  const other=G.players.find(q=>q!==p&&q.pos===p.pos&&t!=='ini'&&t!=='cura');
  if(other){await duel(p,other);if(!alive(p.team))return;if(p.pos===0)return}
  if(t==='mato'){if(p.human||Math.random()<.8)await encounter(p);else log(`${p.name} atravessou o mato sem encontros.`)}
@@ -287,15 +290,94 @@ async function advance(){
   if(G.over)return;
  }
 }
-async function humanRoll(){if(G.busy||G.over||G.turn!==0)return;await takeTurn(G.players[0]);if(G.over)return;await advance()}
+async function humanRoll(){if(G.busy||G.over||G.turn!==0)return;$('btnRoll').classList.remove('pulse');await takeTurn(G.players[0]);if(G.over)return;await advance()}
+
+/* ================= ABERTURA, HISTÓRIA E TUTORIAL ================= */
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SLIDES=[
+ {art:['assets/c/emblema.webp'],t:'No Vale Brumoso, a névoa não esconde as coisas. <b>Ela as guarda.</b>'},
+ {art:[11,9],t:'Há muito tempo, a naturalista <b>Hélia Varga</b> atravessou o vale desenhando tudo o que encontrava, prancha por prancha, num gabinete de curiosidades.'},
+ {art:[1,7],t:'Quando ela partiu, a névoa subiu pelas estampas, e os desenhos <b>respiraram</b>. Hoje o vale os chama de <b>Faunetes</b>.'},
+ {art:[3,5],t:'Três mestres guardam o Gabinete: <b>A Jardineira</b>, <b>O Ferreiro de Cinzas</b> e <b>A Senhora das Marés</b>. Quem reunir as três insígnias herda a chave e o título de Guardião.'},
+ {art:[0,4,2],t:'Você não é o único a ouvir o chamado. Três rivais já partiram da Vila. <b>Sua jornada começa agora.</b>'}
+];
+function showStory(){
+ return new Promise(res=>{
+  const st=$('story'),art=$('sart'),tx=$('stext'),dots=$('sdots'),nx=$('snext'),sk=$('sskip');
+  let i=0,busy=false;
+  dots.innerHTML=SLIDES.map(()=>'<i></i>').join('');
+  const done=()=>{document.removeEventListener('keydown',key);st.classList.remove('on');store.set('fn_seen','1');res()};
+  const key=e=>{if(e.key==='Escape')done();else if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'){e.preventDefault();next()}};
+  async function show(k){
+   busy=true;st.classList.add('fade');await new Promise(r=>setTimeout(r,k?700:0));
+   const s=SLIDES[k];
+   art.innerHTML=s.art.map(a=>`<img alt="" src="${typeof a==='number'?`assets/c/${a}.webp`:a}">`).join('');
+   tx.innerHTML=s.t;[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k));
+   nx.textContent=k===SLIDES.length-1?'Entrar no Vale':'Continuar';
+   st.classList.remove('fade');busy=false;
+  }
+  function next(){if(busy)return;if(i>=SLIDES.length-1)return done();i++;show(i)}
+  nx.onclick=next;sk.onclick=done;document.addEventListener('keydown',key);
+  st.classList.add('on');show(0);
+ });
+}
+function wheelSVG(){
+ const P={folha:[100,28],mare:[170,140],chama:[30,140]},C=k=>EL[k].c;
+ const arrow=(a,b)=>{const [x1,y1]=P[a],[x2,y2]=P[b],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  return `<line x1="${x1+ux*26}" y1="${y1+uy*26}" x2="${x2-ux*30}" y2="${y2-uy*30}" stroke="#e8c872" stroke-width="1.6" marker-end="url(#ah)"/>`};
+ return `<svg class="wheel" viewBox="0 0 200 180" role="img" aria-label="Folha vence Maré, Maré vence Chama, Chama vence Folha"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#e8c872"/></marker></defs>
+  ${arrow('folha','mare')}${arrow('mare','chama')}${arrow('chama','folha')}
+  ${Object.keys(P).map(k=>`<circle cx="${P[k][0]}" cy="${P[k][1]}" r="22" fill="#0b141a" stroke="${C(k)}" stroke-width="1.6"/><text x="${P[k][0]}" y="${P[k][1]+4}" text-anchor="middle" font-family="Cinzel,serif" font-size="11" fill="${C(k)}">${EL[k].n}</text>`).join('')}</svg>`;
+}
+const LEG=(k,n,d)=>`<svg viewBox="0 0 24 24">${ICON[k]}</svg><span><b>${n}</b> · ${d}</span>`;
+async function showHelp(){
+ modal.classList.add('wide');
+ const body=`<div class="hgrid">
+ <div><h3>O objetivo</h3><p>Reúna as <b>três insígnias</b> dos mestres antes das três IAs. Quem conseguir é o novo Guardião do Vale.</p>
+ <h3>Seu turno</h3><p>Role o dado e ande essa quantidade de casas no anel. O que a casa oferece acontece na hora. Se dois jogadores pararem na mesma casa, há um <b>duelo</b>.</p>
+ <h3>As casas</h3><div class="leg">
+ <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span><b>Mato</b> · encontro com um Faunete selvagem</span>
+ ${LEG('cura','Santuário','cura toda a equipe')}${LEG('loja','Mercador','laços e curas por moedas')}${LEG('evento','Acaso','sorte ou azar')}${LEG('gym','Mestre','desafie para ganhar a insígnia')}${LEG('ini','Vila','ponto de partida; cura também')}</div></div>
+ <div><h3>Batalha</h3><p>A cada vez você escolhe uma ação e o dado decide o dano. <b>Golpe forte</b> dobra o dano, mas falha com 1 ou 2. Você pode <b>trocar</b> de criatura quando quiser.</p>
+ <h3>Elementos</h3>${wheelSVG()}<p class="hnote" style="text-align:center">A seta aponta quem leva vantagem (×1,5). O contrário causa menos dano.</p>
+ <h3>Capturar</h3><p>Contra selvagens, use o <b>laço</b>: some o dado à ferida do alvo. Quanto menos vida ele tiver, mais fácil. Sua equipe comporta quatro criaturas, que <b>evoluem no nível 3</b>.</p>
+ <h3>Se cair</h3><p>Se toda a sua equipe desmaiar, você volta à Vila curado, mas perde parte das moedas.</p></div></div>`;
+ await choose('Como jogar',[{t:'Entendi'}],body);
+ modal.classList.remove('wide');
+}
+/* dicas contextuais (só na primeira vez) */
+const TIPS={
+ objetivo:['Sua jornada','Reúna as <b>três insígnias</b> dos mestres. Role o dado para andar pelo anel; cada casa tem um efeito. A coroa de cada mestre fica nas casas destacadas.'],
+ mato:['O mato','Um Faunete selvagem apareceu. Vença-o para ganhar moedas e experiência, ou use o <b>laço</b> para capturá-lo e levá-lo à equipe.'],
+ batalha:['Batalha','Escolha uma ação por vez; o dado decide o dano. <b>Folha</b> vence Maré, <b>Maré</b> vence Chama, <b>Chama</b> vence Folha: o elemento certo causa ×1,5.'],
+ laco:['Laço de captura','Enfraqueça o selvagem primeiro: o laço soma o dado à ferida do alvo e precisa de <b>6 ou mais</b>. Se falhar, o laço é gasto.'],
+ mestre:['Um mestre','Os mestres são mais fortes que os selvagens. Treine, capture e cure a equipe antes de desafiar. Vencer rende a insígnia.'],
+ loja:['O mercador','Troque moedas por laços ou por uma cura completa. Moedas vêm de vitórias e do acaso.'],
+ cura:['O santuário','Aqui toda a sua equipe recupera os pontos de vida.'],
+ evento:['O acaso','Uma casa de surpresas: pode render moedas, laços ou cura, ou tirar algo de você.'],
+ duelo:['Duelo','Quando dois jogadores param na mesma casa, as equipes lutam. O vencedor leva até duas moedas do outro.']
+};
+let tipsSeen=new Set((store.get('fn_tips')||'').split(',').filter(Boolean));
+async function tip(k){
+ if(FAST||tipsSeen.has(k)||!TIPS[k])return;
+ tipsSeen.add(k);store.set('fn_tips',[...tipsSeen].join(','));
+ await choose(TIPS[k][0],[{t:'Entendi'}],`<p>${TIPS[k][1]}</p>`);
+}
+function resetTips(){tipsSeen=new Set();store.set('fn_tips','');store.set('fn_seen','')}
 
 /* ================= INTERFACE ================= */
 $('btnRoll').onclick=humanRoll;
 $('btnNew').onclick=()=>{if(G)G.over=true;newGame()};
 $('btnMute').onclick=e=>{mute=!mute;e.target.textContent='Som: '+(mute?'desligado':'ligado')};
-$('btnHelp').onclick=()=>choose('Como jogar',[{t:'Entendi'}],
- `<p>Role o dado e percorra o anel do Vale Brumoso. Em cada casa algo acontece: <b>mato</b> traz um encontro selvagem, o <b>santuário</b> cura, o <b>mercador</b> vende laços, o <b>acaso</b> surpreende e a <b>coroa</b> guarda um mestre.</p><p>Nas batalhas o dado decide o dano. Folha vence Maré, Maré vence Chama e Chama vence Folha.</p><p>Enfraqueça um selvagem antes de usar o laço para capturar. A equipe comporta até quatro criaturas, que evoluem no nível 3.</p><p>Vence quem reunir as três insígnias dos mestres primeiro. Se dois jogadores caem na mesma casa, há um duelo.</p>`);
-$('btnStart').onclick=()=>{$('intro').classList.add('off');setTimeout(()=>$('intro').remove(),900)};
+$('btnHelp').onclick=showHelp;$('btnHelp2').onclick=showHelp;
+$('btnStory').onclick=()=>showStory();
+$('btnStart').onclick=async()=>{
+ const first=!store.get('fn_seen');
+ if(first)await showStory();
+ $('intro').classList.add('off');setTimeout(()=>$('intro').remove(),900);
+ $('btnRoll').classList.add('pulse');
+ if(first)await tip('objetivo');
+};
 newGame();
 
 /* ================= PARTÍCULAS ================= */
