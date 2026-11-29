@@ -1,5 +1,10 @@
-# Pico Faunetes
+# Faunetes
 
-Jogo de tabuleiro de criaturas em pixel art, 100% no navegador: 1 jogador contra 3 IAs. Capture Faunetes, evolua, vença os 3 mestres do Vale Brumoso e fique com as 3 insígnias.
+Jogo de tabuleiro de criaturas para navegador (PC e celular): um jogador contra três IAs. Percorra o Vale Brumoso, capture e evolua os Faunetes, vença os três mestres e reúna as três insígnias.
 
-Mundo, criaturas, nomes, regras e arte originais (sprites gerados por código). Um único `index.html`, sem dependências.
+- Interface premium em HTML, CSS e JavaScript puro, sem dependências nem build.
+- Batalhas por dados, com vantagem de elemento (Folha, Chama e Maré), golpe forte, troca, laço de captura e fuga.
+- Arte: ilustrações de Ernst Haeckel, *Kunstformen der Natur* (1904), e a pintura *The Great Day of His Wrath* de John Martin (1853), todas em domínio público (reproduções digitais do Wikimedia Commons).
+- Criaturas, nomes, mundo e regras são originais.
+
+Rode abrindo `index.html` em um servidor estático qualquer.

@@ -3,458 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pico Faunetes — jogo de tabuleiro de criaturas</title>
-<meta name="description" content="Jogo de tabuleiro de criaturas em pixel art: capture Faunetes, vença os três mestres do Vale Brumoso e leve as insígnias. 1 jogador contra 3 IAs, no navegador.">
+<title>Faunetes — jogo de tabuleiro de criaturas</title>
+<meta name="description" content="Jogo de tabuleiro de criaturas com ilustrações naturalistas do século XIX: capture espíritos do Vale Brumoso, vença os três mestres e conquiste as insígnias. Um jogador contra três IAs, no navegador.">
+<meta name="theme-color" content="#05090c">
+<link rel="icon" href="assets/c/emblema.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#171322;--panel:#261f3a;--panel2:#32294d;--ink:#f4ecd8;--dim:#a99fc4;--gold:#f2c14e;--red:#e4572e;--grn:#6bbf59;--blu:#4aa3df;--line:#0d0a16}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Press Start 2P',monospace;font-size:8px;line-height:1.6;-webkit-font-smoothing:none;image-rendering:pixelated}
-canvas{image-rendering:pixelated;image-rendering:crisp-edges}
-button{font:inherit;color:var(--ink);background:var(--panel2);border:0;box-shadow:0 0 0 2px var(--line),inset 0 -4px 0 #00000055;padding:8px 10px;cursor:pointer;min-height:32px}
-button:hover:not(:disabled){background:#43376a}
-button:active:not(:disabled){transform:translateY(2px)}
-button:disabled{opacity:.4;cursor:default}
-button.gold{background:var(--gold);color:#2a1d00}
-h1{font-size:16px;margin:0;color:var(--gold);letter-spacing:0}
-#app{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:16px;max-width:1200px;margin:0 auto}
-#left{flex:0 0 auto}
-#right{flex:1 1 280px;min-width:260px;max-width:420px;display:flex;flex-direction:column;gap:12px}
-.box{background:var(--panel);box-shadow:0 0 0 2px var(--line);padding:10px}
-#board{position:relative;display:grid;background:#0f0c19;box-shadow:0 0 0 4px var(--line)}
-.t{position:relative;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #00000066}
-.t .ic{font-size:inherit;text-align:center;line-height:1}
-.t.mato{background:#2f5a2c}.t.cura{background:#7a2f58}.t.loja{background:#7a5a22}.t.evento{background:#3b3f86}.t.gym{background:#6a2020}.t.ini{background:#7a2f58}
-.t.void{background:transparent;box-shadow:none}
-.tok{position:absolute;width:30%;height:30%;box-shadow:0 0 0 2px var(--line);transition:left .15s,top .15s}
-#center{grid-column:2/7;grid-row:2/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;text-align:center}
-#dice{font-size:28px;color:var(--gold)}
-.pl{display:flex;gap:6px;align-items:center;margin-bottom:6px;opacity:.85}
-.pl.on{opacity:1;color:var(--gold)}
-.sw{width:12px;height:12px;box-shadow:0 0 0 2px var(--line);flex:none}
-.team{display:flex;gap:6px;flex-wrap:wrap}
-.cr{background:var(--panel2);padding:4px;text-align:center;box-shadow:0 0 0 2px var(--line);width:76px;font-size:7px}
-.cr.ko{opacity:.35}
-.bar{height:6px;background:#000;margin-top:3px}.bar i{display:block;height:100%;background:var(--grn)}
-#log{height:150px;overflow:auto;font-size:8px;line-height:1.7;color:var(--dim)}
-#log p{margin:0 0 4px}#log p:last-child{color:var(--ink)}
-#ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:5;padding:8px}
-#ov.on{display:flex}
-#modal{background:var(--panel);box-shadow:0 0 0 4px var(--line);width:min(560px,100%);max-height:100%;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.arena{display:flex;justify-content:space-between;align-items:flex-end;background:#0f0c19;padding:10px;min-height:170px}
-.side{display:flex;flex-direction:column;align-items:center;gap:4px;width:46%}
-.side .bar{width:100%;height:8px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sub{font-size:8px;color:var(--dim)}
-@media(max-width:640px){#app{padding:8px}.cr{width:62px}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
- <div id="left"><div id="board"></div></div>
- <div id="right">
-  <div class="box"><h1>PICO FAUNETES</h1><div class="sub" style="margin-top:6px">Capture bichos, vença 3 mestres, fique com as 3 insígnias.</div></div>
-  <div class="box" id="players"></div>
-  <div class="box"><div id="me"></div></div>
-  <div class="box"><div id="log"></div></div>
-  <div class="box" style="display:flex;gap:8px;flex-wrap:wrap"><button id="btnHelp">COMO JOGAR</button><button id="btnMute">SOM: LIGADO</button><button id="btnNew">NOVO JOGO</button></div>
- </div>
+<div id="bg"></div><div id="vig"></div><canvas id="motes"></canvas>
+
+<main id="app">
+  <section id="boardwrap">
+    <div id="board">
+      <svg id="ring" viewBox="0 0 700 700" preserveAspectRatio="none"></svg>
+      <div id="nodes"></div>
+      <div id="tokens"></div>
+      <div id="center">
+        <img id="emblema" src="assets/c/emblema.webp" alt="">
+        <div id="rodada" class="cz"></div>
+        <div id="dado" aria-live="polite">—</div>
+        <button id="btnRoll" class="cta">Rolar o dado</button>
+        <div id="turnInfo" class="cz"></div>
+      </div>
+    </div>
+  </section>
+  <aside id="side">
+    <div class="glass corner" id="titleBox"><h1>Faunetes</h1><div class="sm">Vale Brumoso · Gabinete de Curiosidades</div></div>
+    <div class="glass corner" id="players"></div>
+    <div class="glass corner" id="team"></div>
+    <div class="glass corner" id="diary"><div class="sm" style="margin-bottom:.5rem">Diário</div><div id="log"></div></div>
+    <div id="tools"><button class="ghost" id="btnHelp">Como jogar</button><button class="ghost" id="btnMute">Som: ligado</button><button class="ghost" id="btnNew">Novo jogo</button></div>
+  </aside>
+</main>
+
+<section id="battle" aria-live="polite">
+  <div id="bgb"></div><div id="vgb"></div>
+  <div id="btitle" class="cz"></div>
+  <div class="np l" id="npL"></div><div class="np r" id="npR"></div>
+  <div class="floor l"></div><div class="floor r"></div>
+  <div class="fighter l" id="fL"><img alt=""></div>
+  <div class="fighter r" id="fR"><img alt=""></div>
+  <div id="dmg"></div>
+  <div id="bdice" class="cz"></div>
+  <div id="bmsg"></div>
+  <div id="bbar" class="glass corner"></div>
+</section>
+
+<div id="ov"><div id="modal" class="glass corner"></div></div>
+
+<div id="intro">
+  <img src="assets/c/emblema.webp" alt="" class="emb">
+  <h1>Faunetes</h1>
+  <p class="sub">Um jogo de tabuleiro de criaturas do Vale Brumoso</p>
+  <button class="cta" id="btnStart">Começar a jornada</button>
+  <p class="cred">Ilustrações de Ernst Haeckel (1904) e pintura de John Martin (1853), em domínio público.</p>
 </div>
-<div id="ov"><div id="modal"></div></div>
-<script>
-'use strict';
-/* ===================== DADOS ===================== */
-const EL={folha:{n:'Folha',c:'#6bbf59',beats:'mare'},chama:{n:'Chama',c:'#e4572e',beats:'folha'},mare:{n:'Maré',c:'#4aa3df',beats:'chama'}};
-const LINES=[
- {el:'folha',a:['Brotim','Brotaço'],hp:[14,24],atk:[3,5],def:[2,3]},
- {el:'folha',a:['Cogumi','Cogumante'],hp:[16,26],atk:[2,4],def:[3,5]},
- {el:'chama',a:['Brasinha','Brasileão'],hp:[13,22],atk:[4,6],def:[1,2]},
- {el:'chama',a:['Faíscu','Faiscarrão'],hp:[12,20],atk:[4,7],def:[1,2]},
- {el:'mare',a:['Bolhito','Bolhudo'],hp:[15,25],atk:[3,5],def:[2,4]},
- {el:'mare',a:['Ondim','Ondaral'],hp:[14,23],atk:[3,6],def:[2,3]}
-];
-const SPECIES=[];
-LINES.forEach((l,i)=>{[0,1].forEach(s=>SPECIES.push({id:i*2+s,line:i,stage:s,name:l.a[s],el:l.el,hp:l.hp[s],atk:l.atk[s],def:l.def[s],evo:s===0?i*2+1:null}))});
-const N=24;
-const CELLS=[];// anel 7x7, sentido horário
-(function(){for(let c=0;c<7;c++)CELLS.push([0,c]);for(let r=1;r<7;r++)CELLS.push([r,6]);for(let c=5;c>=0;c--)CELLS.push([6,c]);for(let r=5;r>=1;r--)CELLS.push([r,0]);})();
-const TILES=['ini','mato','mato','cura','mato','loja','gym','mato','evento','cura','mato','mato','gym','mato','loja','cura','mato','evento','gym','mato','cura','mato','loja','evento'];
-const TICON={ini:'V',mato:'M',cura:'+',loja:'$',evento:'?',gym:'!'};
-const BOSSES=[
- {name:'Mestra Samambaia',el:'folha',tile:6,lv:[2,3]},
- {name:'Forjador Cinza',el:'chama',tile:12,lv:[3,3]},
- {name:'Capitã Maresia',el:'mare',tile:18,lv:[3,4]}
-];
-const COLORS=['#f2c14e','#e4572e','#4aa3df','#b57edc'];
-const NAMES=['Você','Rudá','Tião','Lia'];
-const rnd=n=>Math.floor(Math.random()*n);
-const d6=()=>1+rnd(6);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-/* ===================== SPRITES (procedurais) ===================== */
-function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const PAL={folha:['#2f7d32','#6bbf59','#b8e986','#f2c14e'],chama:['#a83214','#e4572e','#ffb347','#fff1a8'],mare:['#245f9e','#4aa3df','#a9e1ff','#f4ecd8']};
-const spriteCache={};
-function spriteCanvas(sp,scale){
- const key=sp.id+'/'+scale;
- if(spriteCache[key]){const c=document.createElement('canvas');c.width=c.height=12*scale;c.getContext('2d').drawImage(spriteCache[key],0,0);return c}
- const R=mulberry(sp.id*7919+13),W=12,g=[];
- for(let y=0;y<W;y++){g.push(new Array(W).fill(0))}
- const pal=PAL[sp.el],top=sp.stage?1:3;
- for(let y=top;y<W-1;y++)for(let x=0;x<6;x++){
-  const cx=5.5-x,cy=Math.abs(y-7);
-  const p=1.15-cx*0.16-cy*0.13+(R()-.5)*.55;
-  const core=(x>=2&&y>=5&&y<=9);
-  if(core||p>0.62){g[y][x]=1;g[y][11-x]=1}
- }
- if(sp.stage){ // crista / chifre
-  for(let y=0;y<3;y++){const w=y===0?1:2;for(let x=0;x<w;x++){g[y][5-x]=3;g[y][6+x]=3}}
- } else {const x=2+rnd2(R,2);g[top-1<0?0:top-1][x]=3;g[top-1<0?0:top-1][11-x]=3}
- // sombreamento por altura
- const c=document.createElement('canvas');c.width=c.height=W*scale;const ctx=c.getContext('2d');
- const filled=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&g[y][x]>0;
- for(let y=0;y<W;y++)for(let x=0;x<W;x++){
-  if(!g[y][x])continue;
-  const edge=!filled(x-1,y)||!filled(x+1,y)||!filled(x,y-1)||!filled(x,y+1);
-  let col=g[y][x]===3?pal[3]:(y<6?pal[2]:(y<9?pal[1]:pal[0]));
-  if(edge)col='#120d1f';
-  ctx.fillStyle=col;ctx.fillRect(x*scale,y*scale,scale,scale);
- }
- // olhos e boca
- const ey=top+(sp.stage?3:2)+1;
- [[3,ey],[8,ey]].forEach(([x,y])=>{ctx.fillStyle='#fff';ctx.fillRect(x*scale,y*scale,scale,scale);ctx.fillStyle='#120d1f';ctx.fillRect(x*scale+(scale>>1),y*scale+(scale>>1),Math.max(1,scale>>1),Math.max(1,scale>>1))});
- ctx.fillStyle='#120d1f';ctx.fillRect(5*scale,(ey+2)*scale,2*scale,Math.max(1,scale>>1));
- spriteCache[key]=c;
- const o=document.createElement('canvas');o.width=o.height=W*scale;o.getContext('2d').drawImage(c,0,0);return o;
-}
-function rnd2(R,n){return Math.floor(R()*n)}
-
-/* ===================== CRIATURAS ===================== */
-function mk(spId,lvl){
- const c={sp:spId,xp:(lvl-1)*2,hp:0};
- c.hp=maxHp(c);return c;
-}
-const S=c=>SPECIES[c.sp];
-const lvl=c=>1+Math.floor(c.xp/2);
-const maxHp=c=>S(c).hp+3*(lvl(c)-1);
-const atkOf=c=>S(c).atk+(lvl(c)-1);
-const defOf=c=>S(c).def+Math.floor((lvl(c)-1)/2);
-const alive=t=>t.some(c=>c.hp>0);
-function mult(a,b){const A=S(a).el,B=S(b).el;if(EL[A].beats===B)return 1.5;if(EL[B].beats===A)return 0.67;return 1}
-function gainXp(c,n,log){
- const before=lvl(c);c.xp+=n;
- while(lvl(c)>before&&false){}
- const l=lvl(c);
- if(l>before){c.hp=Math.min(maxHp(c),c.hp+3);log&&log(`${S(c).name} subiu para o nível ${l}!`);
-  const sp=S(c);if(sp.evo!=null&&l>=3){const old=sp.name;c.sp=sp.evo;c.hp=Math.min(maxHp(c),c.hp+8);log&&log(`${old} evoluiu para ${S(c).name}!`)}}
-}
-
-/* ===================== ESTADO ===================== */
-let G=null,mute=false;
-const logEl=document.getElementById('log');
-function log(t){const p=document.createElement('p');p.textContent=t;logEl.appendChild(p);while(logEl.children.length>60)logEl.removeChild(logEl.firstChild);logEl.scrollTop=1e9}
-function newGame(){
- G={players:[],turn:0,over:false,busy:false};
- const starters=[0,2,4].map(i=>i);
- for(let i=0;i<4;i++){
-  const sp=[0,2,4,6,8,10][ (i*2+rnd(2)) % 6 ];
-  G.players.push({id:i,name:NAMES[i],human:i===0,pos:0,coins:5,laces:3,badges:[],team:[mk(sp,1)],color:COLORS[i]});
- }
- logEl.innerHTML='';
- log('Bem-vindo ao Vale Brumoso! Role o dado para começar.');
- render();
- if(!G.players[0].human)return;
-}
-
-/* ===================== RENDER ===================== */
-const board=document.getElementById('board');
-let CELL=48;
-function layout(){
- const w=Math.min(window.innerWidth-16,560),h=window.innerHeight-16;
- let c=Math.floor(Math.min(w/7,Math.max(h*.78/7,40)));
- c=Math.max(36,Math.floor(c/8)*8||36);
- if(c*7>window.innerWidth-16)c=Math.floor((window.innerWidth-16)/7);
- CELL=c;
- board.style.gridTemplateColumns=`repeat(7,${c}px)`;board.style.gridTemplateRows=`repeat(7,${c}px)`;
- board.style.fontSize=Math.max(8,Math.floor(c/4/8)*8||8)+'px';
-}
-function drawBoard(){
- board.innerHTML='';layout();
- const cell={};CELLS.forEach(([r,c],i)=>cell[r+','+c]=i);
- for(let r=0;r<7;r++)for(let c=0;c<7;c++){
-  if(r===1&&c===1){const m=document.createElement('div');m.id='center';board.appendChild(m);continue}
-  if(r>=1&&r<=5&&c>=1&&c<=5)continue;
-  const i=cell[r+','+c],d=document.createElement('div');
-  if(i==null){d.className='t void';board.appendChild(d);continue}
-  d.className='t '+TILES[i];d.style.gridRow=r+1;d.style.gridColumn=c+1;
-  const b=BOSSES.find(b=>b.tile===i);
-  d.innerHTML=`<span class="ic">${b?'!':TICON[TILES[i]]}</span>`;
-  if(b)d.style.boxShadow=`inset 0 0 0 3px ${EL[b.el].c}`;
-  board.appendChild(d);d.dataset.i=i;
- }
- const ctr=document.getElementById('center');
- ctr.innerHTML=`<div id="dice">-</div><button class="gold" id="btnRoll">ROLAR DADO</button><div class="sub" id="turnInfo"></div>`;
- document.getElementById('btnRoll').onclick=humanRoll;
-}
-function placeTokens(){
- board.querySelectorAll('.tok').forEach(e=>e.remove());
- G.players.forEach((p,k)=>{
-  const [r,c]=CELLS[p.pos];const t=document.createElement('div');t.className='tok';t.style.background=p.color;
-  const ox=(k%2)*0.5+0.1,oy=(k>>1)*0.5+0.1;
-  t.style.left=(c*CELL+ox*CELL)+'px';t.style.top=(r*CELL+oy*CELL)+'px';t.style.width=t.style.height=Math.floor(CELL*.32)+'px';
-  board.appendChild(t);
- });
-}
-function crCard(c){
- const d=document.createElement('div');d.className='cr'+(c.hp<=0?' ko':'');
- const cv=spriteCanvas(S(c),5);d.appendChild(cv);
- d.insertAdjacentHTML('beforeend',`<div style="color:${EL[S(c).el].c}">${S(c).name}</div><div>Nv${lvl(c)}</div><div class="bar"><i style="width:${Math.max(0,c.hp/maxHp(c)*100)}%"></i></div>`);
- return d;
-}
-function render(){
- drawBoard();placeTokens();
- const pe=document.getElementById('players');pe.innerHTML='';
- G.players.forEach((p,i)=>{
-  const d=document.createElement('div');d.className='pl'+(G.turn===i?' on':'');
-  d.innerHTML=`<span class="sw" style="background:${p.color}"></span><span>${p.name}</span><span style="margin-left:auto">I${p.badges.length} $${p.coins}</span>`;pe.appendChild(d);
- });
- const me=G.players[0],m=document.getElementById('me');m.innerHTML=`<div class="sub" style="margin-bottom:6px">SUA EQUIPE · laços: ${me.laces} · insígnias: ${me.badges.map(b=>BOSSES[b].name.split(' ')[0]).join(', ')||'nenhuma'}</div>`;
- const t=document.createElement('div');t.className='team';me.team.forEach(c=>t.appendChild(crCard(c)));m.appendChild(t);
- const bt=document.getElementById('btnRoll');if(bt)bt.disabled=G.busy||G.over||G.turn!==0;
- const ti=document.getElementById('turnInfo');if(ti)ti.textContent=G.over?'Fim de jogo':(G.turn===0?'Sua vez':'Vez de '+G.players[G.turn].name);
-}
-window.addEventListener('resize',()=>{if(G)render()});
-
-/* ===================== SOM ===================== */
-let AC=null;
-function beep(f=440,d=.08,type='square'){if(mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-
-/* ===================== MODAL ===================== */
-const ov=document.getElementById('ov'),modal=document.getElementById('modal');
-function show(html){modal.innerHTML=html;ov.classList.add('on')}
-function hide(){ov.classList.remove('on')}
-function choose(title,opts,body=''){
- return new Promise(res=>{
-  show(`<h1 style="font-size:12px">${title}</h1><div>${body}</div><div class="acts">${opts.map((o,i)=>`<button data-i="${i}" ${o.dis?'disabled':''}>${o.t}</button>`).join('')}</div>`);
-  modal.querySelectorAll('button').forEach(b=>b.onclick=()=>{hide();res(+b.dataset.i)});
- });
-}
-
-/* ===================== BATALHA ===================== */
-function first(t){return t.findIndex(c=>c.hp>0)}
-function calcDmg(a,t,roll,big){
- let v=(atkOf(a)+roll-defOf(t)*0.5)*mult(a,t);
- v=Math.max(1,Math.round(v));
- return big?v*2:v;
-}
-function aiPick(me,foe,laces,wild){
- const a=me.team[me.i],t=foe.team[foe.i];
- if(!wild&&me.team.length>1){
-  const cur=mult(a,t);
-  for(let k=0;k<me.team.length;k++){const c=me.team[k];if(c.hp>0&&k!==me.i&&mult(c,t)>cur&&cur<1&&Math.random()<.5)return{k:'swap',i:k}}
- }
- if(Math.random()<.2)return{k:'big'};
- return{k:'atk'};
-}
-/* side: {name,team,i,human,wild,laces,p,fought:Set} */
-async function fight(A,B,{vis}){
- A.i=first(A.team);B.i=first(B.team);A.fought=new Set([A.i]);B.fought=new Set([B.i]);
- const human=A.human?A:(B.human?B:null);
- const mine=human,foe=human===A?B:A;
- const L=(t)=>{log(t)};
- const refresh=()=>{
-  if(!vis||!mine)return;
-  const mc=mine.team[mine.i],fc=foe.team[foe.i];
-  const side=(c,who)=>`<div class="side"><div>${S(c).name} Nv${lvl(c)}</div><div class="bar"><i style="width:${Math.max(0,c.hp/maxHp(c)*100)}%;background:${c.hp/maxHp(c)<.3?'var(--red)':'var(--grn)'}"></i></div><div id="${who}"></div><div class="sub">${c.hp}/${maxHp(c)} · <span style="color:${EL[S(c).el].c}">${EL[S(c).el].n}</span></div></div>`;
-  modal.querySelector('.arena').innerHTML=side(fc,'sf')+side(mc,'sm');
-  modal.querySelector('#sf').appendChild(spriteCanvas(S(fc),8));modal.querySelector('#sm').appendChild(spriteCanvas(S(mc),8));
- };
- if(vis&&mine){show(`<div class="sub">${foe.title||('vs '+foe.name)}</div><div class="arena"></div><div id="bmsg" style="min-height:36px"></div><div class="acts" id="bact"></div>`);refresh()}
- const msg=t=>{L(t);if(vis&&mine){const e=modal.querySelector('#bmsg');if(e)e.textContent=t}};
- const fast=!(vis&&mine);
- let cur=A,oth=B,fled=false,captured=null;
- for(let guard=0;guard<200;guard++){
-  if(!alive(A.team)||!alive(B.team))break;
-  const me=cur,ot=oth;
-  let act;
-  if(me.human){
-   const c=me.team[me.i],can=ot.wild;
-   act=await new Promise(res=>{
-    const e=modal.querySelector('#bact');
-    const alts=me.team.map((m,k)=>({m,k})).filter(x=>x.m.hp>0&&x.k!==me.i);
-    e.innerHTML=`<button data-a="atk">ATACAR</button><button data-a="big">GOLPE FORTE<br>(falha 1-2)</button>${can?`<button data-a="lace" ${me.laces<1||me.p.team.length>=4?'disabled':''}>LAÇO (${me.laces})</button><button data-a="flee">FUGIR</button>`:''}${alts.map(x=>`<button data-a="swap" data-i="${x.k}">TROCAR: ${S(x.m).name}</button>`).join('')}`;
-    e.querySelectorAll('button').forEach(b=>b.onclick=()=>{e.innerHTML='';res({k:b.dataset.a,i:+b.dataset.i})});
-   });
-  } else act=aiPick(me,ot,me.laces,ot.wild&&false);
-  const a=me.team[me.i],t=ot.team[ot.i];
-  if(act.k==='swap'){me.i=act.i;me.fought.add(me.i);msg(`${me.name} trocou para ${S(me.team[me.i]).name}.`);refresh()}
-  else if(act.k==='flee'){const r=d6();if(r>=3){msg('Você fugiu!');fled=true;break}else msg(`Não conseguiu fugir (dado ${r}).`)}
-  else if(act.k==='lace'){
-   me.laces--;me.p.laces--;const r=d6(),bonus=t.hp/maxHp(t)<=.4?2:t.hp/maxHp(t)<=.7?1:0;
-   beep(660,.1);
-   if(r+bonus>=6){msg(`Dado ${r}+${bonus}: ${S(t).name} foi capturado!`);captured=t;break}
-   else msg(`Dado ${r}+${bonus}: o laço falhou!`);
-  } else {
-   const big=act.k==='big',r=d6();
-   if(big&&r<=2)msg(`${S(a).name} errou o golpe forte (dado ${r}).`);
-   else{
-    const dm=calcDmg(a,t,r,big),m=mult(a,t);
-    t.hp=Math.max(0,t.hp-dm);beep(m>1?520:m<1?180:300,.07);
-    msg(`${S(a).name} causou ${dm}${m>1?' (super efetivo!)':m<1?' (pouco efetivo)':''} em ${S(t).name}.`);
-    if(t.hp<=0){msg(`${S(t).name} desmaiou!`);
-     if(alive(ot.team)){ot.i=first(ot.team);ot.fought.add(ot.i)}}
-   }
-  }
-  refresh();
-  if(!fast)await sleep(650);
-  cur=oth;oth=me;
- }
- let result='draw';
- if(fled)result='fled';else if(captured)result='captured';
- else if(!alive(B.team))result='A';else if(!alive(A.team))result='B';
- if(vis&&mine){await sleep(fast?0:500);hide()}
- return{result,captured,A,B};
-}
-function side(p,human){return{name:p.name,team:p.team,human:human&&p.human,laces:p.laces,p,wild:false}}
-function giveXp(s,n){s.fought.forEach(i=>{const c=s.team[i];if(c&&c.hp>0)gainXp(c,n,log)})}
-
-/* ===================== AÇÕES DO TURNO ===================== */
-function wildFor(p){
- const l=1+Math.min(3,p.badges.length)+(Math.random()<.3?1:0);
- const ln=rnd(6);const sp=l>=3?ln*2+1:ln*2;
- return mk(sp,l);
-}
-function sendHome(p,why){
- p.team.forEach(c=>c.hp=maxHp(c));p.pos=0;p.coins=Math.max(0,p.coins-Math.ceil(p.coins/3));
- log(`${p.name} ${why} e voltou à Vila para se curar (perdeu moedas).`);
-}
-async function encounter(p){
- const w=wildFor(p);
- log(`${p.name} encontrou ${S(w).name} Nv${lvl(w)} selvagem!`);
- const A=side(p,true),B={name:'selvagem',title:`${S(w).name} selvagem`,team:[w],wild:true,human:false,laces:0};
- const vis=p.human;
- const r=await fight(A,B,{vis});
- if(r.result==='A'){const gain=1+rnd(2);p.coins+=gain;giveXp(A,1);log(`${p.name} venceu e ganhou ${gain} moeda(s).`)}
- else if(r.result==='captured'){if(p.team.length<4){r.captured.hp=Math.max(1,r.captured.hp);p.team.push(r.captured);giveXp(A,0);log(`${S(r.captured).name} entrou na equipe de ${p.name}!`)}}
- else if(r.result==='B'){sendHome(p,'foi derrotado(a)')}
- // IA usa laço quando tem e equipe pequena
-}
-async function aiCapture(p){/* IA tenta capturar antes de lutar? simplificado: 40% de captura ao vencer com equipe<3 */}
-async function gym(p){
- const bi=BOSSES.findIndex(b=>b.tile===p.pos),b=BOSSES[bi];
- if(p.badges.includes(bi)){log(`${p.name} já tem a insígnia de ${b.name}.`);return}
- log(`${p.name} desafia ${b.name}!`);
- const pool=SPECIES.filter(s=>s.el===b.el&&s.stage===1);
- const team=b.lv.map((l,k)=>mk(pool[k%pool.length].id,l+(0)));
- team.forEach(c=>c.hp=maxHp(c));
- const A=side(p,true),B={name:b.name,title:`${b.name} (${EL[b.el].n})`,team,wild:false,human:false,laces:0,boss:true};
- const r=await fight(A,B,{vis:p.human});
- if(r.result==='A'){p.badges.push(bi);p.coins+=4;giveXp(A,2);log(`${p.name} ganhou a insígnia ${EL[b.el].n}! (+4 moedas)`);beep(880,.2)}
- else sendHome(p,`perdeu para ${b.name}`);
-}
-async function duel(p,q){
- log(`${p.name} e ${q.name} se encontraram no caminho: duelo!`);
- const A=side(p,true),B=side(q,true);
- A.title=`Duelo contra ${q.name}`;B.title=`Duelo contra ${p.name}`;
- const human=p.human||q.human;
- const r=await fight(A,B,{vis:human});
- const w=r.result==='A'?p:r.result==='B'?q:null,l=w===p?q:p;
- if(w){const take=Math.min(2,l.coins);l.coins-=take;w.coins+=take;giveXp(w===p?A:B,1);log(`${w.name} venceu o duelo e levou ${take} moeda(s).`);l.team.forEach(c=>{if(c.hp<=0)c.hp=1});}
- // quem perdeu se recupera na vila se todos caíram
- [p,q].forEach(x=>{if(!alive(x.team))sendHome(x,'caiu em duelo')});
-}
-async function shop(p){
- if(p.human){
-  const i=await choose('LOJA DO VALE',[{t:'2 LAÇOS ($3)',dis:p.coins<3},{t:'CURAR EQUIPE ($2)',dis:p.coins<2},{t:'SAIR'}],`Você tem $${p.coins} e ${p.laces} laços.`);
-  if(i===0){p.coins-=3;p.laces+=2;log('Você comprou 2 laços.')}
-  if(i===1){p.coins-=2;p.team.forEach(c=>c.hp=maxHp(c));log('Equipe curada!')}
- } else {
-  if(p.coins>=3&&p.laces<3){p.coins-=3;p.laces+=2;log(`${p.name} comprou laços.`)}
-  else if(p.coins>=2&&p.team.some(c=>c.hp<maxHp(c)*.6)){p.coins-=2;p.team.forEach(c=>c.hp=maxHp(c));log(`${p.name} curou a equipe na loja.`)}
- }
-}
-async function evento(p){
- const r=rnd(6);
- if(r===0){p.coins+=3;log(`${p.name} achou uma bolsa: +3 moedas.`)}
- else if(r===1){p.laces++;log(`${p.name} ganhou um laço.`)}
- else if(r===2){p.team.forEach(c=>c.hp=Math.min(maxHp(c),c.hp+6));log(`Uma fonte curou ${p.name}.`)}
- else if(r===3){const l=Math.min(p.coins,2);p.coins-=l;log(`${p.name} foi roubado por um gambá: -${l} moeda(s).`)}
- else if(r===4){log(`Ventania! ${p.name} avança 2 casas.`);await moveBy(p,2,true)}
- else{p.team.forEach(c=>{if(c.hp>0)gainXp(c,1,log)});log(`${p.name} treinou e ganhou experiência.`)}
-}
-async function moveBy(p,n,silent){
- for(let k=0;k<n;k++){p.pos=(p.pos+1)%N;placeTokens();beep(330,.03);await sleep(p.human||G.turn===0?120:70)}
- if(silent)await landing(p,true);
-}
-async function landing(p){
- const t=TILES[p.pos];
- // duelo
- const other=G.players.find(q=>q!==p&&q.pos===p.pos&&t!=='ini'&&t!=='cura');
- if(other){await duel(p,other);if(p.pos!==0&&TILES[p.pos]==='gym'===false){}}
- if(!alive(p.team)||p.pos===0&&t!=='ini'&&false)return;
- if(t==='mato'){ if(p.human||Math.random()<.8)await encounter(p);else log(`${p.name} passou pelo mato sem encontros.`)}
- else if(t==='cura'||t==='ini'){p.team.forEach(c=>c.hp=maxHp(c));if(p.human)log('Equipe curada no centro de cura.');}
- else if(t==='loja')await shop(p);
- else if(t==='evento')await evento(p);
- else if(t==='gym')await gym(p);
-}
-async function takeTurn(p){
- G.busy=true;render();
- const r=d6();
- const dd=document.getElementById('dice');if(dd)dd.textContent=r;
- log(`${p.name} rolou ${r}.`);
- if(!alive(p.team)){p.team.forEach(c=>c.hp=maxHp(c))}
- await moveBy(p,r,false);
- await landing(p);
- render();
- if(p.badges.length>=3){G.over=true;await endGame(p);return}
- G.busy=false;
-}
-async function endGame(p){
- render();
- const win=p.human;
- await choose(win?'VOCÊ VENCEU!':`${p.name.toUpperCase()} VENCEU`,[{t:'JOGAR DE NOVO'}],win?'Você conquistou as 3 insígnias e é o novo Mestre do Vale Brumoso!':`${p.name} conquistou as 3 insígnias primeiro. Boa sorte na revanche!`);
- newGame();
-}
-async function advance(){
- // passa a vez
- for(let guard=0;guard<2000&&!G.over;guard++){
-  G.turn=(G.turn+1)%4;
-  render();
-  if(G.turn===0){G.busy=false;render();return}
-  await sleep(350);
-  await takeTurn(G.players[G.turn]);
-  if(G.over)return;
- }
-}
-async function humanRoll(){
- if(G.busy||G.over||G.turn!==0)return;
- await takeTurn(G.players[0]);
- if(G.over)return;
- await advance();
-}
-
-/* ===================== UI ===================== */
-document.getElementById('btnNew').onclick=()=>{G.over=true;newGame()};
-document.getElementById('btnMute').onclick=e=>{mute=!mute;e.target.textContent='SOM: '+(mute?'DESLIGADO':'LIGADO')};
-document.getElementById('btnHelp').onclick=()=>choose('COMO JOGAR',[{t:'ENTENDI'}],
- `<p>1. Role o dado e ande pelo anel. M mato: encontro com Faunete selvagem. + cura. $ loja. ? evento. ! mestre. I = insígnias.</p><p>2. Na batalha, o dado decide o dano. Folha vence Maré, Maré vence Chama, Chama vence Folha.</p><p>3. Use o LAÇO para capturar: enfraqueça antes para ter mais chance. Equipe máxima: 4.</p><p>4. Vencendo batalhas, os Faunetes sobem de nível e evoluem no nível 3.</p><p>5. Quem pegar as 3 insígnias dos mestres primeiro vence. Se dois jogadores caem na mesma casa, há duelo.</p>`);
-newGame();
-
-/* ===================== SIMULAÇÃO PARA TESTE ===================== */
-window.__sim=async function(){
- const t0=Date.now();window.sleep=null;
- G.players.forEach(p=>p.human=false);
- let turns=0;
- for(;turns<3000&&!G.over;turns++){const p=G.players[turns%4];G.turn=turns%4;await takeTurnNoDelay(p);if(p.badges.length>=3){G.over=true;return{winner:p.name,turns,badges:G.players.map(x=>x.badges.length)}}}
- return{winner:null,turns};
-};
-async function takeTurnNoDelay(p){
- const r=d6();if(!alive(p.team))p.team.forEach(c=>c.hp=maxHp(c));
- for(let k=0;k<r;k++)p.pos=(p.pos+1)%N;
- await landing(p);
-}
-</script>
+<script src="game.js"></script>
 </body>
 </html>
