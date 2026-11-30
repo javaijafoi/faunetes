@@ -164,3 +164,6 @@ h1{margin:0;font:500 1.9rem 'Cinzel',serif;letter-spacing:.3em;color:var(--gold)
 }
 @keyframes pulso{50%{box-shadow:0 0 3.4rem #e8c872aa}}
 #btnRoll.pulse{animation:pulso 1.6s ease-in-out infinite;color:#fff3cf}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#titleBox .h1like{margin:0;font:500 1.9rem 'Cinzel',serif;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
