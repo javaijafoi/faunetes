@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "faunetes.vercel.app"
+        }
+      ],
+      "destination": "https://faunetes.javaijafoi.dev/$1",
+      "statusCode": 301
+    }
+  ]
+}
