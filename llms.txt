@@ -1,0 +1,16 @@
+# Faunetes
+
+> Jogo de tabuleiro de criaturas que roda no navegador (PC e celular): capture espíritos do Vale Brumoso, evolua e vença os três mestres contra três IAs. Feito por Peter (@javaijafoi), São Paulo, Brasil.
+
+Mundo, criaturas, nomes e regras são originais, sem nenhum material de terceiros. As ilustrações são naturalistas do século XIX (Ernst Haeckel, Kunstformen der Natur, 1904, e John Martin, 1853), em domínio público. Não pede cadastro e não envia nada a servidor.
+
+## Como funciona
+- [Faunetes](https://faunetes.javaijafoi.dev/): abre com uma história curta e um tutorial guiado; também há a tela "Como jogar".
+- Um jogador contra três IAs num tabuleiro em anel de 24 casas, com mato (encontros), cura, loja, eventos e três mestres.
+- Doze Faunetes originais em seis linhas evolutivas de três elementos: Folha vence Maré, Maré vence Chama, Chama vence Folha.
+- Batalha por turnos decidida por dados, com golpe forte, troca, laço de captura e fuga.
+- Visual "Abissal", com painéis de vidro e som que dá para silenciar.
+
+## Links
+- [Código](https://github.com/javaijafoi/faunetes): HTML, CSS e JavaScript puro, sem build.
+- [Portfólio do autor](https://javaijafoi.dev): outros projetos.
